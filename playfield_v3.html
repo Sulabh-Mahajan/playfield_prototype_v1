@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PlayField – Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{background:#0a0a0a;display:flex;justify-content:center;align-items:flex-start;min-height:100vh;font-family:'DM Sans',sans-serif;padding:24px 0 40px;}
+:root{
+  --green:#C8F65A;--green-dim:#192e00;--green-mid:#264500;
+  --bg:#0d0d0d;--bg2:#161616;--bg3:#1e1e1e;--bg4:#252525;
+  --border:#272727;--border2:#333;
+  --text:#efefef;--text2:#aaa;--muted:#555;
+  --blue:#4ab0f5;--blue-dim:#001a2e;
+  --orange:#f5934a;--orange-dim:#2e1500;
+  --purple:#b48ef5;--purple-dim:#1a0a2e;
+  --red:#f54a4a;--red-dim:#2e0000;
+}
+.outer{display:flex;flex-direction:column;align-items:center;gap:14px;}
+.phone{width:375px;height:740px;background:var(--bg);border-radius:44px;overflow:hidden;position:relative;border:1.5px solid #2a2a2a;display:flex;flex-direction:column;box-shadow:0 40px 80px rgba(0,0,0,0.6);}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity 0.22s ease,transform 0.22s ease;transform:translateX(28px);}
+.screen.active{opacity:1;pointer-events:all;transform:translateX(0);}
+.screen.leaving{opacity:0;transform:translateX(-28px);}
+
+/* STATUS BAR */
+.sb{display:flex;justify-content:space-between;align-items:center;padding:14px 26px 0;font-size:11px;color:#666;flex-shrink:0;}
+.sb-right{display:flex;align-items:center;gap:5px;}
+
+/* HEADERS */
+.ph{padding:10px 22px 0;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;}
+.ph h1{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:#fff;letter-spacing:-0.5px;}
+.ph p{font-size:12px;color:var(--muted);margin-top:1px;}
+.back-btn{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--green);cursor:pointer;padding:6px 0;font-weight:500;}
+
+/* SPORT PILLS */
+.sport-scroll{display:flex;gap:8px;padding:12px 22px 4px;overflow-x:auto;scrollbar-width:none;flex-shrink:0;}
+.sport-scroll::-webkit-scrollbar{display:none;}
+.sp{display:flex;align-items:center;gap:5px;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer;border:1px solid var(--border2);color:var(--text2);background:var(--bg2);transition:all 0.15s;}
+.sp.on{background:var(--green);color:#0d0d0d;border-color:var(--green);font-weight:700;}
+
+/* FEATURE ICON ROW */
+.feat-row{display:flex;justify-content:space-around;padding:10px 16px 6px;flex-shrink:0;}
+.feat{display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;}
+.feat-ic{width:50px;height:50px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:20px;border:1px solid var(--border);transition:transform 0.12s;}
+.feat:active .feat-ic{transform:scale(0.92);}
+.feat-lbl{font-size:9.5px;color:var(--muted);font-weight:500;text-align:center;max-width:58px;line-height:1.3;}
+
+/* SECTION LABEL */
+.slabel{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);padding:0 22px;margin-bottom:10px;flex-shrink:0;}
+
+/* SCROLL BODY */
+.sb-body{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding-bottom:10px;}
+.sb-body::-webkit-scrollbar{display:none;}
+
+/* CATALOGUE */
+.cat-wrap{flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0;}
+.catalogue{display:flex;transition:transform 0.32s cubic-bezier(.4,0,.2,1);height:100%;}
+.cpage{width:375px;flex-shrink:0;overflow-y:auto;scrollbar-width:none;padding:0 22px 10px;}
+.cpage::-webkit-scrollbar{display:none;}
+.dots{display:flex;justify-content:center;gap:5px;padding:8px 0 4px;flex-shrink:0;}
+.dot{width:5px;height:5px;border-radius:50%;background:#2e2e2e;cursor:pointer;transition:all 0.2s;}
+.dot.on{background:var(--green);width:18px;border-radius:3px;}
+
+/* BOTTOM NAV — 5 items */
+.bnav{display:flex;padding:8px 0 20px;border-top:1px solid #1c1c1c;background:var(--bg);flex-shrink:0;}
+.ni{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:3px 0;}
+.ni-lbl{font-size:9px;font-weight:600;color:#3a3a3a;transition:color 0.15s;letter-spacing:0.2px;}
+.ni.on .ni-lbl{color:var(--green);}
+.ni-ic{width:24px;height:24px;display:flex;align-items:center;justify-content:center;}
+
+/* MAP */
+.map-card{background:var(--bg2);border-radius:18px;overflow:hidden;border:1px solid var(--border);margin-bottom:12px;}
+.map-vis{height:136px;background:#111a11;position:relative;overflow:hidden;}
+.mg{position:absolute;inset:0;background-image:linear-gradient(#1e1e1e 1px,transparent 1px),linear-gradient(90deg,#1e1e1e 1px,transparent 1px);background-size:22px 22px;}
+.mr-h{position:absolute;height:5px;background:#222;left:0;right:0;}
+.mr-v{position:absolute;width:5px;background:#222;top:0;bottom:0;}
+.mpin{position:absolute;display:flex;flex-direction:column;align-items:center;cursor:pointer;}
+.mpin-dot{width:10px;height:10px;border-radius:50%;border:2px solid #0d0d0d;}
+.mpin-lbl{font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;margin-bottom:2px;white-space:nowrap;}
+.map-foot{padding:11px 14px;display:flex;justify-content:space-between;align-items:center;}
+
+/* CARDS */
+.card{background:var(--bg2);border-radius:16px;border:1px solid var(--border);margin-bottom:10px;cursor:pointer;transition:border-color 0.15s;}
+.card:hover{border-color:var(--border2);}
+.card-row{display:flex;align-items:center;gap:12px;padding:13px 14px;}
+.edate{text-align:center;background:var(--bg3);border-radius:10px;padding:8px 10px;flex-shrink:0;min-width:42px;}
+.edate .day{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--green);line-height:1;}
+.edate .mon{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:1px;}
+.ci p:first-child{font-size:13px;font-weight:600;color:var(--text);}
+.ci p:last-child{font-size:11px;color:var(--muted);margin-top:3px;}
+.comm-ic{width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+
+/* EXPERT CARD */
+.exp-card{display:flex;gap:13px;padding:13px 14px;background:var(--bg2);border-radius:16px;border:1px solid var(--border);margin-bottom:10px;cursor:pointer;transition:border-color 0.15s;align-items:center;}
+.exp-card:hover{border-color:var(--border2);}
+.exp-av{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:15px;flex-shrink:0;}
+.exp-info p:first-child{font-size:13px;font-weight:600;color:var(--text);}
+.exp-info p:nth-child(2){font-size:11px;color:var(--muted);margin-top:2px;}
+.stars{display:flex;align-items:center;gap:2px;margin-top:4px;}
+.star{color:var(--green);font-size:10px;}
+.scount{font-size:10px;color:var(--muted);margin-left:3px;}
+
+/* FACILITY */
+.fac-card{background:var(--bg2);border-radius:16px;border:1px solid var(--border);margin-bottom:10px;overflow:hidden;cursor:pointer;transition:border-color 0.15s;}
+.fac-card:hover{border-color:var(--border2);}
+.fac-thumb{height:80px;display:flex;align-items:center;justify-content:center;font-size:34px;position:relative;}
+.fac-body{padding:11px 14px;}
+.fac-body p:first-child{font-size:13px;font-weight:600;color:var(--text);}
+.fac-body p:last-child{font-size:11px;color:var(--muted);margin-top:3px;}
+
+/* PLAYER CARD */
+.player-card{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--bg2);border-radius:16px;border:1px solid var(--border);margin-bottom:10px;cursor:pointer;transition:border-color 0.15s;}
+.player-card:hover{border-color:var(--border2);}
+.pl-av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:13px;flex-shrink:0;}
+.pl-info p:first-child{font-size:13px;font-weight:600;color:var(--text);}
+.pl-info p:last-child{font-size:11px;color:var(--muted);margin-top:2px;}
+
+/* BADGES */
+.badge{font-size:10px;font-weight:700;padding:4px 9px;border-radius:7px;}
+.bg-green{background:var(--green-dim);color:var(--green);}
+.bg-blue{background:var(--blue-dim);color:var(--blue);}
+.bg-orange{background:var(--orange-dim);color:var(--orange);}
+.bg-purple{background:var(--purple-dim);color:var(--purple);}
+.bg-dark{background:var(--bg4);color:#777;}
+.bg-red{background:var(--red-dim);color:var(--red);}
+
+/* BUTTONS */
+.btn-green{background:var(--green);color:#0d0d0d;font-family:'Syne',sans-serif;font-weight:700;font-size:14px;text-align:center;padding:14px;border-radius:14px;cursor:pointer;margin:0 22px 12px;flex-shrink:0;transition:opacity 0.15s;border:none;}
+.btn-green:hover{opacity:0.88;}
+.btn-outline{background:transparent;color:var(--text);font-family:'Syne',sans-serif;font-weight:600;font-size:13px;text-align:center;padding:13px;border-radius:14px;cursor:pointer;margin:0 22px 12px;flex-shrink:0;border:1px solid var(--border2);}
+.join-btn{margin-left:auto;font-size:11px;font-weight:700;padding:6px 11px;border-radius:9px;border:1px solid rgba(200,246,90,0.3);color:var(--green);background:transparent;cursor:pointer;font-family:'DM Sans',sans-serif;flex-shrink:0;transition:background 0.15s;}
+.join-btn.joined,.join-btn:hover{background:var(--green-dim);}
+.connect-btn{margin-left:auto;font-size:11px;font-weight:700;padding:6px 11px;border-radius:9px;border:1px solid rgba(74,176,245,0.3);color:var(--blue);background:transparent;cursor:pointer;flex-shrink:0;}
+.connect-btn.done{background:var(--blue-dim);}
+
+/* DETAIL HERO */
+.dhero{height:152px;margin:0 22px 16px;border-radius:18px;display:flex;align-items:flex-end;padding:16px;position:relative;overflow:hidden;flex-shrink:0;}
+.dhero-emoji{font-size:52px;position:absolute;top:10px;right:14px;opacity:0.35;}
+.dhero h2{font-family:'Syne',sans-serif;font-size:19px;font-weight:800;color:#fff;position:relative;z-index:1;}
+.dhero p{font-size:12px;color:rgba(200,246,90,0.75);margin-top:3px;position:relative;z-index:1;}
+
+/* INFO PILLS ROW */
+.iprow{display:flex;gap:8px;padding:0 22px;margin-bottom:16px;flex-shrink:0;}
+.ip{flex:1;background:var(--bg2);border-radius:13px;border:1px solid var(--border);padding:10px 8px;text-align:center;}
+.ip p:first-child{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px;}
+.ip p:last-child{font-size:13px;font-weight:700;color:var(--text);margin-top:4px;}
+
+/* SECTION BLOCK */
+.sblock{padding:0 22px;margin-bottom:16px;}
+.sblock h3{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text);margin-bottom:8px;}
+.sblock p{font-size:13px;color:#888;line-height:1.65;}
+
+/* SETTINGS */
+.settings-sec{padding:0 22px;margin-bottom:20px;}
+.settings-sec h3{font-size:10px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;font-family:'Syne',sans-serif;}
+.srow{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;background:var(--bg2);border-radius:13px;border:1px solid var(--border);margin-bottom:6px;cursor:pointer;}
+.srow-l{display:flex;align-items:center;gap:10px;}
+.srow-ic{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;}
+.srow-t{font-size:13px;font-weight:500;color:var(--text);}
+.srow-sub{font-size:11px;color:var(--muted);margin-top:1px;}
+.toggle{width:40px;height:23px;border-radius:12px;background:#2a2a2a;position:relative;cursor:pointer;transition:background 0.2s;flex-shrink:0;}
+.toggle.on{background:var(--green);}
+.toggle::after{content:'';position:absolute;width:17px;height:17px;background:#fff;border-radius:50%;top:3px;left:3px;transition:left 0.2s;}
+.toggle.on::after{left:20px;}
+.chevron{color:var(--muted);font-size:16px;}
+
+/* PROFILE */
+.prof-head{text-align:center;padding:18px 22px 12px;flex-shrink:0;}
+.prof-av{width:68px;height:68px;border-radius:50%;background:linear-gradient(135deg,#C8F65A,#7DD832);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:22px;color:#0d0d0d;margin:0 auto 10px;}
+.prof-head h2{font-family:'Syne',sans-serif;font-size:19px;font-weight:800;color:#fff;}
+.prof-head p{font-size:12px;color:var(--muted);margin-top:3px;}
+.stat-row{display:flex;gap:8px;padding:0 22px;margin-bottom:16px;flex-shrink:0;}
+.stat{flex:1;background:var(--bg2);border-radius:13px;border:1px solid var(--border);padding:11px 8px;text-align:center;}
+.stat .n{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--green);}
+.stat .l{font-size:10px;color:var(--muted);margin-top:2px;}
+
+/* SEARCH + FILTER */
+.searchbar{margin:10px 22px 10px;display:flex;align-items:center;gap:8px;background:var(--bg2);border-radius:13px;border:1px solid var(--border);padding:11px 14px;}
+.searchbar input{background:none;border:none;outline:none;color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;flex:1;}
+.searchbar input::placeholder{color:var(--muted);}
+.frow{display:flex;gap:6px;padding:0 22px 10px;overflow-x:auto;scrollbar-width:none;flex-shrink:0;}
+.frow::-webkit-scrollbar{display:none;}
+.fp{padding:5px 13px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--border2);color:var(--text2);background:var(--bg2);cursor:pointer;white-space:nowrap;transition:all 0.15s;}
+.fp.on{background:var(--green);color:#0d0d0d;border-color:var(--green);}
+
+/* TIME SLOTS */
+.slot{display:inline-flex;padding:8px 14px;border-radius:10px;border:1px solid var(--border2);background:var(--bg2);font-size:12px;font-weight:600;color:var(--text);cursor:pointer;margin:0 6px 6px 0;transition:all 0.15s;}
+.slot.on{background:var(--green);color:#0d0d0d;border-color:var(--green);}
+.slot.off{color:#333;cursor:not-allowed;border-color:var(--border);}
+
+/* TOAST */
+.toast{position:absolute;bottom:88px;left:50%;transform:translateX(-50%) translateY(14px);background:#1e1e1e;color:var(--text);font-size:12px;padding:9px 18px;border-radius:22px;border:1px solid #333;opacity:0;transition:all 0.28s;pointer-events:none;white-space:nowrap;z-index:200;font-weight:500;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* HIGHLIGHT CARD */
+.hcard{background:var(--bg2);border-radius:16px;border:1px solid var(--border);padding:14px;margin-bottom:10px;cursor:pointer;transition:border-color 0.15s;}
+.hcard:hover{border-color:var(--border2);}
+.hcard-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px;font-weight:700;}
+.hcard-title{font-size:14px;font-weight:600;color:var(--text);}
+.hcard-sub{font-size:11px;color:var(--muted);margin-top:4px;}
+.hcard-tags{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;}
+</style>
+</head>
+<body>
+<div class="outer">
+<div class="phone" id="phone">
+
+<!-- ========== HOME ========== -->
+<div class="screen active" id="sc-home">
+  <div class="sb"><span>9:41</span><div class="sb-right"><svg width="14" height="10" viewBox="0 0 14 10" fill="#555"><rect x="0" y="3" width="3" height="7" rx="1"/><rect x="4" y="2" width="3" height="8" rx="1"/><rect x="8" y="0" width="3" height="10" rx="1"/></svg><svg width="15" height="12" viewBox="0 0 15 12" fill="none"><path d="M7.5 2.5C9.5 2.5 11.3 3.3 12.6 4.6L14 3.2C12.3 1.5 10 0.5 7.5 0.5S2.7 1.5 1 3.2L2.4 4.6C3.7 3.3 5.5 2.5 7.5 2.5Z" fill="#555"/><path d="M7.5 5.5C8.9 5.5 10.1 6.1 11 7L12.4 5.6C11.1 4.3 9.4 3.5 7.5 3.5S3.9 4.3 2.6 5.6L4 7C4.9 6.1 6.1 5.5 7.5 5.5Z" fill="#555"/><circle cx="7.5" cy="10" r="1.5" fill="#555"/></svg><span>84%</span></div></div>
+  <div class="ph"><div><h1>PlayField</h1><p>Good morning, Alex 👋</p></div><div style="display:flex;align-items:center;gap:10px;"><div onclick="tab('settings')" style="width:36px;height:36px;border-radius:12px;background:var(--bg3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;" title="Settings">⚙️</div><div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#C8F65A,#7DD832);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:13px;color:#0d0d0d;cursor:pointer;" onclick="go('profile')">AJ</div></div></div>
+  <!-- Sport pills -->
+  <div class="sport-scroll" id="home-sports">
+    <div class="sp on" onclick="setSport(this)">⚽ Football</div>
+    <div class="sp" onclick="setSport(this)">🏀 Basketball</div>
+    <div class="sp" onclick="setSport(this)">🎾 Tennis</div>
+    <div class="sp" onclick="setSport(this)">🏊 Swimming</div>
+    <div class="sp" onclick="setSport(this)">🏃 Running</div>
+  </div>
+  <!-- Swipeable catalogue -->
+  <div class="cat-wrap">
+    <div class="slabel" id="home-cat-lbl">Nearby Events</div>
+    <div class="catalogue" id="home-cat">
+      <!-- Page 1: Events -->
+      <div class="cpage">
+        <div class="map-card">
+          <div class="map-vis"><div class="mg"></div><div class="mr-h" style="top:48px;"></div><div class="mr-h" style="top:88px;"></div><div class="mr-v" style="left:78px;"></div><div class="mr-v" style="left:198px;"></div>
+            <div class="mpin" style="left:46px;top:22px;" onclick="go('event-detail','Sunday League','⚽','03','May','Victoria Park · 9:00 AM','Free','2.1 km away')"><div class="mpin-lbl" style="background:var(--green-dim);color:var(--green);">Sunday League</div><div class="mpin-dot" style="background:var(--green);"></div></div>
+            <div class="mpin" style="left:160px;top:52px;" onclick="go('event-detail','5-a-Side Blitz','⚽','07','May','Fortitude Valley · 6:30 PM','$10','3.4 km away')"><div class="mpin-lbl" style="background:var(--blue-dim);color:var(--blue);">5-a-Side</div><div class="mpin-dot" style="background:var(--blue);"></div></div>
+            <div class="mpin" style="left:220px;top:16px;" onclick="go('event-detail','Futsal Cup','⚽','10','May','Chandler Indoor · 7:00 PM','$15','4.8 km away')"><div class="mpin-lbl" style="background:var(--orange-dim);color:var(--orange);">Futsal Cup</div><div class="mpin-dot" style="background:var(--orange);"></div></div>
+          </div>
+          <div class="map-foot"><div><p style="font-size:13px;font-weight:600;color:var(--text);">3 events near you</p><p style="font-size:11px;color:var(--muted);margin-top:2px;">Within 5 km · Brisbane</p></div><span class="badge bg-green" style="cursor:pointer;" onclick="tab('events')">View all</span></div>
+        </div>
+        <div class="card card-row" onclick="go('event-detail','Sunday League','⚽','03','May','Victoria Park · 9:00 AM','Free','2.1 km away')"><div class="edate"><div class="day">03</div><div class="mon">May</div></div><div class="ci"><p>Sunday Park League</p><p>Victoria Park · 9:00 AM · Free</p></div><span class="badge bg-green" style="margin-left:auto;">Join</span></div>
+        <div class="card card-row" onclick="go('event-detail','5-a-Side Blitz','⚽','07','May','Fortitude Valley · 6:30 PM','$10','3.4 km away')"><div class="edate"><div class="day">07</div><div class="mon">May</div></div><div class="ci"><p>5-a-Side Blitz</p><p>Fortitude Valley · 6:30 PM · $10</p></div><span class="badge bg-blue" style="margin-left:auto;">RSVP</span></div>
+      </div>
+      <!-- Page 2: Communities + Player discovery teaser -->
+      <div class="cpage">
+        <div class="card card-row" onclick="go('community-detail','Brisbane FC Fans','⚽','2.4k','Very active','Football fans and players across Brisbane. Weekly meetups, match discussions and organised games.')"><div class="comm-ic" style="background:var(--green-dim);">⚽</div><div class="ci"><p>Brisbane FC Fans</p><p>2.4k members · Very active</p></div><button class="join-btn" onclick="event.stopPropagation();toggleJoin(this)">Join</button></div>
+        <div class="card card-row" onclick="go('community-detail','QLD Ballers','🏀','1.1k','Active','Pickup basketball lovers across Queensland. Find courts, organise runs, meet new players.')"><div class="comm-ic" style="background:var(--blue-dim);">🏀</div><div class="ci"><p>QLD Ballers</p><p>1.1k members · Active</p></div><button class="join-btn" onclick="event.stopPropagation();toggleJoin(this)">Join</button></div>
+        <div class="card card-row" onclick="go('community-detail','Brissie Runners','🏃','3.8k','Very active','Morning runs, social events, training groups for all paces. Brisbane based.')"><div class="comm-ic" style="background:#1a1a00;">🏃</div><div class="ci"><p>Brissie Runners</p><p>3.8k members · Very active</p></div><button class="join-btn" onclick="event.stopPropagation();toggleJoin(this)">Join</button></div>
+        <div class="hcard" onclick="tab('people')" style="margin-top:4px;"><div class="hcard-label">Player Discovery</div><div class="hcard-title">Find Teammates Near You</div><div class="hcard-sub">8 players looking for a game in your area</div><div class="hcard-tags"><span class="badge bg-purple">Find Players</span><span class="badge bg-dark">Brisbane</span></div></div>
+      </div>
+      <!-- Page 3: Highlights -->
+      <div class="cpage">
+        <div class="hcard" onclick="tab('experts')"><div class="hcard-label">Expert Help</div><div class="hcard-title">Book a Coach or Trainer</div><div class="hcard-sub">12 experts available near Brisbane</div><div class="hcard-tags"><span class="badge bg-purple">Coaches</span><span class="badge bg-dark">Physios</span><span class="badge bg-dark">Trainers</span></div></div>
+        <div class="hcard" onclick="tab('facilities')"><div class="hcard-label">Book Facilities</div><div class="hcard-title">Victoria Park Oval — Available</div><div class="hcard-sub">Today · Slots open from 3:00 PM</div><div class="hcard-tags"><span class="badge bg-green">Available</span><span class="badge bg-dark">Outdoor</span></div></div>
+        <div class="hcard" onclick="go('event-detail','Grand 7s Festival','⚽','10','May','Victoria Park · All Day','Free','1.8 km away')"><div class="hcard-label">Trending</div><div class="hcard-title">Victoria Park Grand 7s</div><div class="hcard-sub">Sat 10 May · 156 going · All levels</div><div class="hcard-tags"><span class="badge bg-orange">Trending</span><span class="badge bg-dark">All levels</span></div></div>
+      </div>
+    </div>
+    <div class="dots"><div class="dot on" id="hd0" onclick="homeCat(0)"></div><div class="dot" id="hd1" onclick="homeCat(1)"></div><div class="dot" id="hd2" onclick="homeCat(2)"></div></div>
+  </div>
+  <div class="bnav" id="bnav-home"></div>
+</div>
+
+<!-- ========== EVENTS ========== -->
+<div class="screen" id="sc-events">
+  <div class="sb"><span>9:41</span><span style="font-size:11px;">84%</span></div>
+  <div class="ph"><div><h1>Events</h1><p>Discover games near you</p></div><div class="prof-av" style="width:36px;height:36px;font-size:13px;margin:0;cursor:pointer;" onclick="go('profile')">AJ</div></div>
+  <div class="searchbar"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="4.5" stroke="#555" stroke-width="1.5"/><path d="M9.5 9.5L12 12" stroke="#555" stroke-width="1.5" stroke-linecap="round"/></svg><input placeholder="Search events..."/></div>
+  <div class="frow"><div class="fp on" onclick="setF(this)">All</div><div class="fp" onclick="setF(this)">⚽ Football</div><div class="fp" onclick="setF(this)">🏀 Basketball</div><div class="fp" onclick="setF(this)">🎾 Tennis</div><div class="fp" onclick="setF(this)">🏃 Running</div><div class="fp" onclick="setF(this)">Free only</div></div>
+  <div class="sb-body" style="padding:0 22px 8px;">
+    <div class="card card-row" onclick="go('event-detail','Sunday League','⚽','03','May','Victoria Park · 9:00 AM','Free','2.1 km away')"><div class="edate"><div class="day">03</div><div class="mon">May</div></div><div class="ci"><p>Sunday Park League</p><p>Victoria Park · 9:00 AM · Free</p></div><span class="badge bg-green" style="margin-left:auto;">Join</span></div>
+    <div class="card card-row" onclick="go('event-detail','5-a-Side Blitz','⚽','07','May','Fortitude Valley · 6:30 PM','$10','3.4 km away')"><div class="edate"><div class="day">07</div><div class="mon">May</div></div><div class="ci"><p>5-a-Side Blitz</p><p>Fortitude Valley · 6:30 PM · $10</p></div><span class="badge bg-blue" style="margin-left:auto;">RSVP</span></div>
+    <div class="card card-row" onclick="go('event-detail','Chandler Futsal Cup','⚽','10','May','Chandler Indoor · 7:00 PM','$15','4.8 km away')"><div class="edate"><div class="day">10</div><div class="mon">May</div></div><div class="ci"><p>Chandler Futsal Cup</p><p>Chandler Indoor · 7:00 PM · $15</p></div><span class="badge bg-orange" style="margin-left:auto;">Join</span></div>
+    <div class="card card-row" onclick="go('event-detail','Grand 7s Festival','⚽','10','May','Victoria Park · All Day','Free','1.8 km away')"><div class="edate"><div class="day">10</div><div class="mon">May</div></div><div class="ci"><p>Victoria Park Grand 7s</p><p>Victoria Park · All Day · Free</p></div><span class="badge bg-green" style="margin-left:auto;">Join</span></div>
+    <div class="card card-row" onclick="go('event-detail','Twilight 3v3','🏀','14','May','Suncorp · 7:00 PM','Free','5.2 km away')"><div class="edate"><div class="day">14</div><div class="mon">May</div></div><div class="ci"><p>Twilight 3v3 Basketball</p><p>Suncorp · 7:00 PM · Free</p></div><span class="badge bg-blue" style="margin-left:auto;">Join</span></div>
+    <div class="card card-row" onclick="go('event-detail','Riverside Run','🏃','17','May','Riverside Park · 6:00 AM','Free','3.0 km away')"><div class="edate"><div class="day">17</div><div class="mon">May</div></div><div class="ci"><p>Riverside Morning Run</p><p>Riverside Park · 6:00 AM · Free</p></div><span class="badge bg-green" style="margin-left:auto;">Join</span></div>
+    <div class="card card-row" onclick="go('event-detail','Tennis Social','🎾','19','May','New Farm · 8:00 AM','$5','4.1 km away')"><div class="edate"><div class="day">19</div><div class="mon">May</div></div><div class="ci"><p>New Farm Tennis Social</p><p>New Farm · 8:00 AM · $5</p></div><span class="badge bg-dark" style="margin-left:auto;">Join</span></div>
+  </div>
+  <div class="bnav" id="bnav-events"></div>
+</div>
+
+<!-- ========== EVENT DETAIL ========== -->
+<div class="screen" id="sc-event-detail">
+  <div class="sb"><span>9:41</span><span style="font-size:11px;">84%</span></div>
+  <div style="padding:8px 22px 0;flex-shrink:0;"><div class="back-btn" onclick="back()"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4L6 8L10 12" stroke="#C8F65A" stroke-width="1.5" stroke-linecap="round"/></svg>Back</div></div>
+  <div class="dhero" style="background:linear-gradient(135deg,#1a2e00,#0c1a00);"><div class="dhero-emoji" id="ed-emoji">⚽</div><div><h2 id="ed-title">Sunday League</h2><p id="ed-sub">Victoria Park · 9:00 AM</p></div></div>
+  <div class="iprow"><div class="ip"><p>Date</p><p id="ed-date">03 May</p></div><div class="ip"><p>Cost</p><p id="ed-cost">Free</p></div><div class="ip"><p>Distance</p><p id="ed-dist">2.1 km</p></div></div>
+  <button class="btn-green" id="ed-join-btn" onclick="rsvp(this)">Join Event</button>
+  <button class="btn-outline" onclick="toast('Shared with your contacts!')">Share Event</button>
+  <div class="sb-body">
+    <div class="sblock"><h3>About</h3><p>A casual weekend game open to all skill levels. Come meet fellow players, enjoy a friendly match, and stay for post-game drinks. Just bring yourself and some boots.</p></div>
+    <div class="sblock"><h3>Location</h3>
+      <div style="background:var(--bg2);border-radius:14px;border:1px solid var(--border);overflow:hidden;">
+        <div style="height:75px;background:#111a11;position:relative;overflow:hidden;"><div class="mg"></div><div class="mr-h" style="top:36px;"></div><div class="mr-v" style="left:110px;"></div><div class="mpin" style="left:90px;top:10px;"><div class="mpin-lbl" style="background:var(--green-dim);color:var(--green);" id="ed-loc-label">Victoria Park</div><div class="mpin-dot" style="background:var(--green);"></div></div></div>
+        <div style="padding:10px 13px;"><p style="font-size:12px;color:var(--text);" id="ed-loc">Victoria Park, Brisbane</p><p style="font-size:11px;color:var(--muted);margin-top:2px;" id="ed-dist2">2.1 km from you</p></div>
+      </div>
+    </div>
+    <div class="sblock" style="margin-bottom:20px;"><h3>Who's going (12)</h3>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <div style="width:32px;height:32px;border-radius:50%;background:var(--green-dim);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--green);">MK</div>
+        <div style="width:32px;height:32px;border-radius:50%;background:var(--blue-dim);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--blue);">RL</div>
+        <div style="width:32px;height:32px;border-radius:50%;background:var(--orange-dim);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--orange);">JS</div>
+        <div style="width:32px;height:32px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:11px;color:#555;">+9</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== PEOPLE (Players + Communities) ========== -->
+<div class="screen" id="sc-people">
+  <div class="sb"><span>9:41</span><span style="font-size:11px;">84%</span></div>
+  <div class="ph"><div><h1>People</h1><p>Players &amp; communities near you</p></div><div class="prof-av" style="width:36px;height:36px;font-size:13px;margin:0;cursor:pointer;" onclick="go('profile')">AJ</div></div>
+  <div class="searchbar"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="4.5" stroke="#555" stroke-width="1.5"/><path d="M9.5 9.5L12 12" stroke="#555" stroke-width="1.5" stroke-linecap="round"/></svg><input placeholder="Search players or communities..."/></div>
+  <!-- Sub-tab pills -->
+  <div class="frow" style="padding-bottom:6px;">
+    <div class="fp on" id="pt-players" onclick="switchPeopleTab('players')">👤 Players</div>
+    <div class="fp" id="pt-communities" onclick="switchPeopleTab('communities')">👥 Communities</div>
+  </div>
+  <!-- Sport filter -->
+  <div class="frow"><div class="fp on" onclick="setF(this)">All sports</div><div class="fp" onclick="setF(this)">⚽ Football</div><div class="fp" onclick="setF(this)">🏀 Basketball</div><div class="fp" onclick="setF(this)">🎾 Tennis</div><div class="fp" onclick="setF(this)">🏃 Running</div></div>
+
+  <div class="sb-body" style="padding:0 22px 8px;">
+    <!-- Players pane -->
+    <div id="pp-players">
+      <div class="player-card" onclick="go('player-profile','Marco Rivera','MR','green-dim','green','⚽ Football · 🏃 Running','Casual · Looking for Sunday games','2.1 km away')">
+        <div class="pl-av" style="background:var(--green-dim);color:var(--green);">MR</div>
+        <div class="pl-info"><p>Marco Rivera</p><p>⚽ Football · 2.1 km away</p></div>
+        <button class="connect-btn" onclick="event.stopPropagation();toggleConnect(this)">Connect</button>
+      </div>
+      <div class="player-card" onclick="go('player-profile','Yuki Tanaka','YT','blue-dim','blue','🏀 Basketball · ⚽ Football','Intermediate · Weekends only','3.0 km away')">
+        <div class="pl-av" style="background:var(--blue-dim);color:var(--blue);">YT</div>
+        <div class="pl-info"><p>Yuki Tanaka</p><p>🏀 Basketball · 3.0 km away</p></div>
+        <button class="connect-btn" onclick="event.stopPropagation();toggleConnect(this)">Connect</button>
+      </div>
+      <div class="player-card" onclick="go('player-profile','Priya Sharma','PS','orange-dim','orange','🎾 Tennis · 🏊 Swimming','Beginner · Flexible schedule','3.4 km away')">
+        <div class="pl-av" style="background:var(--orange-dim);color:var(--orange);">PS</div>
+        <div class="pl-info"><p>Priya Sharma</p><p>🎾 Tennis · 3.4 km away</p></div>
+        <button class="connect-btn" onclick="event.stopPropagation();toggleConnect(this)">Connect</button>
+      </div>
+      <div class="player-card" onclick="go('player-profile','Tom Nguyen','TN','purple-dim','purple','🏃 Running · 🏀 Basketball','Advanced · Morning sessions','4.2 km away')">
+        <div class="pl-av" style="background:var(--purple-dim);color:var(--purple);">TN</div>
+        <div class="pl-info"><p>Tom Nguyen</p><p>🏃 Running · 4.2 km away</p></div>
+        <button class="connect-btn" onclick="event.stopPropagation();toggleConnect(this)">Connect</button>
+      </div>
+      <div class="player-card" onclick="go('player-profile','Amara Diop','AD','green-dim','green','⚽ Football · 🏃 Running','Intermediate · Evenings','4.8 km away')">
+        <div class="pl-av" style="background:var(--green-dim);color:var(--green);">AD</div>
+        <div class="pl-info"><p>Amara Diop</p><p>⚽ Football · 4.8 km away</p></div>
+        <button class="connect-btn" onclick="event.stopPropagation();toggleConnect(this)">Connect</button>
+      </div>
+      <div class="player-card" onclick="go('player-profile','Lena Koch','LK','blue-dim','blue','🏊 Swimming · 🎾 Tennis','Casual · Weekends','5.0 km away')">
+        <div class="pl-av" style="background:var(--blue-dim);color:var(--blue);">LK</div>
+        <div class="pl-info"><p>Lena Koch</p><p>🏊 Swimming · 5.0 km away</p></div>
+        <button class="connect-btn" onclick="event.stopPropagation();toggleConnect(this)">Connect</button>
+      </div>
+    </div>
+    <!-- Communities pane -->
+    <div id="pp-communities" style="display:none;">
+      <div class="card card-row" onclick="go('community-detail','Brisbane FC Fans','⚽','2.4k','Very active','Football fans and players across Brisbane. Weekly meetups, match discussions and organised games.')"><div class="comm-ic" style="background:var(--green-dim);">⚽</div><div class="ci"><p>Brisbane FC Fans</p><p>2.4k members · Very active</p></div><button class="join-btn" onclick="event.stopPropagation();toggleJoin(this)">Join</button></div>
+      <div class="card card-row" onclick="go('community-detail','QLD Ballers','🏀','1.1k','Active','Pickup basketball lovers across Queensland. Find courts, organise runs, meet new players.')"><div class="comm-ic" style="background:var(--blue-dim);">🏀</div><div class="ci"><p>QLD Ballers</p><p>1.1k members · Active</p></div><button class="join-btn" onclick="event.stopPropagation();toggleJoin(this)">Join</button></div>
+      <div class="card card-row" onclick="go('community-detail','South Side Tennis','🎾','430','Active','Weekend tennis socials, beginner-friendly sessions and competitive ladders across South Brisbane.')"><div class="comm-ic" style="background:var(--orange-dim);">🎾</div><div class="ci"><p>South Side Tennis</p><p>430 members · Active</p></div><button class="join-btn" onclick="event.stopPropagation();toggleJoin(this)">Join</button></div>
+      <div class="card card-row" onclick="go('community-detail','Brissie Runners','🏃','3.8k','Very active','Morning runs, social events and training groups for all paces. Brisbane based.')"><div class="comm-ic" style="background:#1a1a00;">🏃</div><div class="ci"><p>Brissie Runners</p><p>3.8k members · Very active</p></div><button class="join-btn" onclick="event.stopPropagation();toggleJoin(this)">Join</button></div>
+      <div class="card card-row" onclick="go('community-detail','West End Pickup','⚽','23','Growing','Brand new group for casual pickup football in West End and surrounds. All welcome.')"><div class="comm-ic" style="background:var(--blue-dim);">⚽</div><div class="ci"><p>West End Pickup</p><p>23 members · Growing</p></div><button class="join-btn" onclick="event.stopPropagation();toggleJoin(this)">Join</button></div>
+      <div class="card card-row" onclick="go('community-detail','NL Swim Club','🏊','670','Active','Dedicated swimmers from North Lakes. Squad sessions, open water swims and social events.')"><div class="comm-ic" style="background:#001a2e;">🏊</div><div class="ci"><p>North Lakes Swim Club</p><p>670 members · Active</p></div><button class="join-btn" onclick="event.stopPropagation();toggleJoin(this)">Join</button></div>
+    </div>
+  </div>
+  <div class="bnav" id="bnav-people"></div>
+</div>
+
+<!-- ========== COMMUNITY DETAIL ========== -->
+<div class="screen" id="sc-community-detail">
+  <div class="sb"><span>9:41</span><span style="font-size:11px;">84%</span></div>
+  <div style="padding:8px 22px 0;flex-shrink:0;"><div class="back-btn" onclick="back()"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4L6 8L10 12" stroke="#C8F65A" stroke-width="1.5" stroke-linecap="round"/></svg>Back</div></div>
+  <div class="dhero" style="background:linear-gradient(135deg,#001a2e,#000d18);"><div class="dhero-emoji" id="cd-emoji">⚽</div><div><h2 id="cd-title">Brisbane FC Fans</h2><p id="cd-sub">2.4k members · Very active</p></div></div>
+  <div class="iprow"><div class="ip"><p>Members</p><p id="cd-members">2.4k</p></div><div class="ip"><p>Activity</p><p id="cd-act">Very active</p></div><div class="ip"><p>Events/mo</p><p>12</p></div></div>
+  <button class="btn-green" id="cd-join-btn" onclick="joinCommunity(this)">Join Community</button>
+  <div class="sb-body">
+    <div class="sblock"><h3>About</h3><p id="cd-about">A welcoming community for local sports enthusiasts. We organise regular meetups, pickup games, and social events for all skill levels.</p></div>
+    <div class="sblock"><h3>Upcoming events</h3>
+      <div class="card card-row" style="margin-bottom:8px;" onclick="go('event-detail','Sunday League','⚽','03','May','Victoria Park · 9:00 AM','Free','2.1 km away')"><div class="edate"><div class="day">03</div><div class="mon">May</div></div><div class="ci"><p>Sunday Park League</p><p>Victoria Park · 9:00 AM</p></div><span class="badge bg-green" style="margin-left:auto;">Join</span></div>
+      <div class="card card-row" style="margin-bottom:18px;" onclick="go('event-detail','5-a-Side Blitz','⚽','07','May','Fortitude Valley · 6:30 PM','$10','3.4 km away')"><div class="edate"><div class="day">07</div><div class="mon">May</div></div><div class="ci"><p>5-a-Side Blitz</p><p>Fortitude Valley · 6:30 PM</p></div><span class="badge bg-blue" style="margin-left:auto;">RSVP</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== EXPERTS ========== -->
+<div class="screen" id="sc-experts">
+  <div class="sb"><span>9:41</span><span style="font-size:11px;">84%</span></div>
+  <div class="ph"><div><h1>Expert Help</h1><p>Find coaches &amp; trainers</p></div><div class="prof-av" style="width:36px;height:36px;font-size:13px;margin:0;cursor:pointer;" onclick="go('profile')">AJ</div></div>
+  <div class="searchbar"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="4.5" stroke="#555" stroke-width="1.5"/><path d="M9.5 9.5L12 12" stroke="#555" stroke-width="1.5" stroke-linecap="round"/></svg><input placeholder="Search experts, sports..."/></div>
+  <div class="frow"><div class="fp on" onclick="setF(this)">All</div><div class="fp" onclick="setF(this)">Coaches</div><div class="fp" onclick="setF(this)">Trainers</div><div class="fp" onclick="setF(this)">Physio</div><div class="fp" onclick="setF(this)">Nutritionist</div></div>
+  <div class="sb-body" style="padding:0 22px 8px;">
+    <div class="exp-card" onclick="go('expert-detail','James Okafor','JO','Football Coach','#1a2e00','#C8F65A','12 yrs exp · UEFA B Licence','4.9','62')">
+      <div class="exp-av" style="background:var(--green-dim);color:var(--green);">JO</div>
+      <div class="exp-info"><p>James Okafor</p><p>Football Coach · 12 yrs exp</p><div class="stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="scount">4.9 (62)</span></div></div>
+      <span class="badge bg-green" style="margin-left:auto;">Book</span>
+    </div>
+    <div class="exp-card" onclick="go('expert-detail','Sarah Lim','SL','Personal Trainer','#001a2e','#4ab0f5','8 yrs exp · ASCA Certified','4.8','44')">
+      <div class="exp-av" style="background:var(--blue-dim);color:var(--blue);">SL</div>
+      <div class="exp-info"><p>Sarah Lim</p><p>Personal Trainer · 8 yrs exp</p><div class="stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="scount">4.8 (44)</span></div></div>
+      <span class="badge bg-blue" style="margin-left:auto;">Book</span>
+    </div>
+    <div class="exp-card" onclick="go('expert-detail','Marcus Webb','MW','Sports Physio','#1a0a2e','#b48ef5','10 yrs exp · APA Member','4.7','38')">
+      <div class="exp-av" style="background:var(--purple-dim);color:var(--purple);">MW</div>
+      <div class="exp-info"><p>Marcus Webb</p><p>Sports Physio · 10 yrs exp</p><div class="stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star" style="color:#333;">★</span><span class="scount">4.7 (38)</span></div></div>
+      <span class="badge bg-purple" style="margin-left:auto;">Book</span>
+    </div>
+    <div class="exp-card" onclick="go('expert-detail','Nina Torres','NT','Basketball Coach','#2e1500','#f5934a','6 yrs exp · NBL Academy','4.6','29')">
+      <div class="exp-av" style="background:var(--orange-dim);color:var(--orange);">NT</div>
+      <div class="exp-info"><p>Nina Torres</p><p>Basketball Coach · 6 yrs exp</p><div class="stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star" style="color:#333;">★</span><span class="scount">4.6 (29)</span></div></div>
+      <span class="badge bg-orange" style="margin-left:auto;">Book</span>
+    </div>
+    <div class="exp-card" onclick="go('expert-detail','David Park','DP','Sports Nutritionist','#192e00','#C8F65A','5 yrs exp · APD Dietitian','4.8','51')">
+      <div class="exp-av" style="background:var(--green-dim);color:var(--green);">DP</div>
+      <div class="exp-info"><p>David Park</p><p>Nutritionist · 5 yrs exp</p><div class="stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="scount">4.8 (51)</span></div></div>
+      <span class="badge bg-green" style="margin-left:auto;">Book</span>
+    </div>
+  </div>
+  <div class="bnav" id="bnav-experts"></div>
+</div>
+
+<!-- ========== EXPERT DETAIL ========== -->
+<div class="screen" id="sc-expert-detail">
+  <div class="sb"><span>9:41</span><span style="font-size:11px;">84%</span></div>
+  <div style="padding:8px 22px 0;flex-shrink:0;"><div class="back-btn" onclick="back()"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4L6 8L10 12" stroke="#C8F65A" stroke-width="1.5" stroke-linecap="round"/></svg>Back</div></div>
+  <div class="dhero" id="exp-hero" style="background:linear-gradient(135deg,#1a0a2e,#0d0518);"><div class="dhero-emoji" id="exp-emoji">🎓</div><div><h2 id="exp-name">James Okafor</h2><p id="exp-role">Football Coach</p></div></div>
+  <div class="iprow"><div class="ip"><p>Rating</p><p id="exp-rating">4.9 ★</p></div><div class="ip"><p>Reviews</p><p id="exp-reviews">62</p></div><div class="ip"><p>Session</p><p>$80/hr</p></div></div>
+  <div style="padding:0 22px;margin-bottom:12px;flex-shrink:0;"><p style="font-size:11px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;font-weight:700;">Pick a time slot</p><div id="exp-slots"><span class="slot" onclick="pickSlot(this)">9:00 AM</span><span class="slot" onclick="pickSlot(this)">10:00 AM</span><span class="slot off">11:00 AM</span><span class="slot" onclick="pickSlot(this)">1:00 PM</span><span class="slot" onclick="pickSlot(this)">2:00 PM</span><span class="slot off">3:00 PM</span><span class="slot" onclick="pickSlot(this)">4:00 PM</span></div></div>
+  <button class="btn-green" id="exp-book-btn" onclick="bookSession(this)">Book Session</button>
+  <div class="sb-body">
+    <div class="sblock"><h3>About</h3><p id="exp-about">Experienced coach with UEFA B Licence. Specialises in youth development and tactical awareness. Available for individual and group sessions across Brisbane.</p></div>
+    <div class="sblock" style="margin-bottom:20px;"><h3>Specialties</h3><div style="display:flex;gap:6px;flex-wrap:wrap;"><span class="badge bg-green">Tactics</span><span class="badge bg-dark">1-on-1</span><span class="badge bg-dark">Group</span><span class="badge bg-dark">Youth</span></div></div>
+  </div>
+</div>
+
+<!-- ========== FACILITIES ========== -->
+<div class="screen" id="sc-facilities">
+  <div class="sb"><span>9:41</span><span style="font-size:11px;">84%</span></div>
+  <div class="ph"><div><h1>Facilities</h1><p>Book a venue near you</p></div><div class="prof-av" style="width:36px;height:36px;font-size:13px;margin:0;cursor:pointer;" onclick="go('profile')">AJ</div></div>
+  <div class="searchbar"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="4.5" stroke="#555" stroke-width="1.5"/><path d="M9.5 9.5L12 12" stroke="#555" stroke-width="1.5" stroke-linecap="round"/></svg><input placeholder="Search facilities..."/></div>
+  <div class="frow"><div class="fp on" onclick="setF(this)">All</div><div class="fp" onclick="setF(this)">⚽ Pitches</div><div class="fp" onclick="setF(this)">🏀 Courts</div><div class="fp" onclick="setF(this)">🎾 Tennis</div><div class="fp" onclick="setF(this)">🏊 Pools</div><div class="fp" onclick="setF(this)">Indoor</div></div>
+  <div class="sb-body" style="padding:0 22px 8px;">
+    <div class="fac-card" onclick="go('facility-detail','Victoria Park Oval','🏟️','Herston · 1.8 km','Outdoor full-size oval available for football, cricket and athletics. Floodlit for evening sessions.')">
+      <div class="fac-thumb" style="background:#0d1a00;">🏟️</div>
+      <div class="fac-body"><p>Victoria Park Oval</p><p>Herston · 1.8 km · From $40/hr</p><div style="display:flex;gap:6px;margin-top:8px;"><span class="badge bg-green">Available today</span><span class="badge bg-dark">Outdoor</span></div></div>
+    </div>
+    <div class="fac-card" onclick="go('facility-detail','Fortitude Valley Courts','🏀','Fortitude Valley · 3.4 km','3 full-size basketball courts with floodlights. Suitable for 3v3, 5v5 and training sessions.')">
+      <div class="fac-thumb" style="background:#001525;">🏀</div>
+      <div class="fac-body"><p>Fortitude Valley Courts</p><p>Fortitude Valley · 3.4 km · From $30/hr</p><div style="display:flex;gap:6px;margin-top:8px;"><span class="badge bg-blue">Available</span><span class="badge bg-dark">Indoor</span></div></div>
+    </div>
+    <div class="fac-card" onclick="go('facility-detail','New Farm Tennis Centre','🎾','New Farm · 4.1 km','6 hard courts with lighting. Available for social play, coaching and tournaments.')">
+      <div class="fac-thumb" style="background:#1e0d00;">🎾</div>
+      <div class="fac-body"><p>New Farm Tennis Centre</p><p>New Farm · 4.1 km · From $25/hr</p><div style="display:flex;gap:6px;margin-top:8px;"><span class="badge bg-orange">2 courts left</span><span class="badge bg-dark">Outdoor</span></div></div>
+    </div>
+    <div class="fac-card" onclick="go('facility-detail','Chandler Aquatic Centre','🏊','Chandler · 4.8 km','Olympic 50m pool with 8 lanes. Lane bookings available for squads and individual training.')">
+      <div class="fac-thumb" style="background:#001525;">🏊</div>
+      <div class="fac-body"><p>Chandler Aquatic Centre</p><p>Chandler · 4.8 km · From $15/session</p><div style="display:flex;gap:6px;margin-top:8px;"><span class="badge bg-green">Available</span><span class="badge bg-dark">Indoor</span></div></div>
+    </div>
+    <div class="fac-card" onclick="go('facility-detail','Chandler Indoor Pitch','⚽','Chandler · 4.8 km','Full-size indoor synthetic pitch for futsal, 5-a-side and training. Excellent lighting and surface.')">
+      <div class="fac-thumb" style="background:#0d1a00;">⚽</div>
+      <div class="fac-body"><p>Chandler Indoor Pitch</p><p>Chandler · 4.8 km · From $55/hr</p><div style="display:flex;gap:6px;margin-top:8px;"><span class="badge bg-red">Booked today</span><span class="badge bg-dark">Indoor</span></div></div>
+    </div>
+  </div>
+  <div class="bnav" id="bnav-facilities"></div>
+</div>
+
+<!-- ========== FACILITY DETAIL ========== -->
+<div class="screen" id="sc-facility-detail">
+  <div class="sb"><span>9:41</span><span style="font-size:11px;">84%</span></div>
+  <div style="padding:8px 22px 0;flex-shrink:0;"><div class="back-btn" onclick="back()"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4L6 8L10 12" stroke="#C8F65A" stroke-width="1.5" stroke-linecap="round"/></svg>Back</div></div>
+  <div class="dhero" id="fac-hero" style="background:linear-gradient(135deg,#0d1a00,#060e00);"><div class="dhero-emoji" id="fac-emoji">🏟️</div><div><h2 id="fac-name">Victoria Park Oval</h2><p id="fac-loc">Herston · 1.8 km away</p></div></div>
+  <div class="iprow"><div class="ip"><p>Distance</p><p id="fac-dist">1.8 km</p></div><div class="ip"><p>From</p><p>$40/hr</p></div><div class="ip"><p>Type</p><p id="fac-type">Outdoor</p></div></div>
+  <div style="padding:0 22px;margin-bottom:12px;flex-shrink:0;"><p style="font-size:11px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;font-weight:700;">Select a time — Today</p><div id="fac-slots"><span class="slot off">9:00 AM</span><span class="slot off">10:00 AM</span><span class="slot" onclick="pickSlot(this)">12:00 PM</span><span class="slot" onclick="pickSlot(this)">1:00 PM</span><span class="slot" onclick="pickSlot(this)">3:00 PM</span><span class="slot" onclick="pickSlot(this)">4:00 PM</span><span class="slot" onclick="pickSlot(this)">6:00 PM</span></div></div>
+  <button class="btn-green" id="fac-book-btn" onclick="bookFacility(this)">Book Facility</button>
+  <div class="sb-body">
+    <div class="sblock"><h3>About</h3><p id="fac-about">Full-size oval available for football, cricket and athletics. Floodlit for evening sessions. Changing rooms and parking on site.</p></div>
+    <div class="sblock" style="margin-bottom:20px;"><h3>Facilities</h3><div style="display:flex;gap:6px;flex-wrap:wrap;"><span class="badge bg-dark">Changerooms</span><span class="badge bg-dark">Parking</span><span class="badge bg-dark">Floodlights</span><span class="badge bg-dark">Toilets</span></div></div>
+  </div>
+</div>
+
+<!-- ========== PLAYER PROFILE ========== -->
+<div class="screen" id="sc-player-profile">
+  <div class="sb"><span>9:41</span><span style="font-size:11px;">84%</span></div>
+  <div style="padding:8px 22px 0;flex-shrink:0;"><div class="back-btn" onclick="back()"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4L6 8L10 12" stroke="#C8F65A" stroke-width="1.5" stroke-linecap="round"/></svg>Back</div></div>
+  <div class="dhero" id="pp-hero" style="background:linear-gradient(135deg,#001a2e,#000d18);"><div class="dhero-emoji">👤</div><div><h2 id="pp-name">Marco Rivera</h2><p id="pp-dist">2.1 km away</p></div></div>
+  <div class="iprow"><div class="ip"><p>Distance</p><p id="pp-d">2.1 km</p></div><div class="ip"><p>Level</p><p id="pp-lvl">Casual</p></div><div class="ip"><p>Events</p><p>8</p></div></div>
+  <button class="btn-green" id="pp-connect-btn" onclick="connectPlayer(this)">Connect</button>
+  <button class="btn-outline" onclick="toast('Message sent!')">Send Message</button>
+  <div class="sb-body">
+    <div class="sblock"><h3>Sports</h3><div id="pp-sports" style="display:flex;gap:6px;flex-wrap:wrap;"><span class="badge bg-green">⚽ Football</span><span class="badge bg-dark">🏃 Running</span></div></div>
+    <div class="sblock"><h3>Availability</h3><p id="pp-avail">Casual · Looking for Sunday games</p></div>
+    <div class="sblock" style="margin-bottom:20px;"><h3>About</h3><p>Passionate local player looking for regular weekend games. Friendly and always up for a post-match coffee. All skill levels welcome.</p></div>
+  </div>
+</div>
+
+<!-- ========== SETTINGS ========== -->
+<div class="screen" id="sc-settings">
+  <div class="sb"><span>9:41</span><span style="font-size:11px;">84%</span></div>
+  <div class="ph" style="padding-bottom:14px;"><div><h1>Settings</h1></div><div onclick="back()" style="width:36px;height:36px;border-radius:12px;background:var(--bg3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;color:var(--muted);">✕</div></div>
+  <div class="sb-body">
+    <div class="settings-sec"><h3>Account</h3>
+      <div class="srow" onclick="go('profile')"><div class="srow-l"><div class="srow-ic" style="background:var(--green-dim);">👤</div><div><p class="srow-t">Profile</p><p class="srow-sub">Alex Johnson · @alexj</p></div></div><span class="chevron">›</span></div>
+      <div class="srow"><div class="srow-l"><div class="srow-ic" style="background:#1a1a2e;">🔔</div><div><p class="srow-t">Notifications</p><p class="srow-sub">Events, communities, reminders</p></div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="srow"><div class="srow-l"><div class="srow-ic" style="background:#1a0000;">📍</div><div><p class="srow-t">Location</p><p class="srow-sub">Brisbane · 5 km radius</p></div></div><span class="chevron">›</span></div>
+    </div>
+    <div class="settings-sec"><h3>Preferences</h3>
+      <div class="srow"><div class="srow-l"><div class="srow-ic" style="background:var(--green-dim);">⚽</div><div><p class="srow-t">Favourite sports</p><p class="srow-sub">Football, Basketball</p></div></div><span class="chevron">›</span></div>
+      <div class="srow"><div class="srow-l"><div class="srow-ic" style="background:#1a1a00;">🌙</div><div><p class="srow-t">Dark mode</p></div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="srow"><div class="srow-l"><div class="srow-ic" style="background:var(--blue-dim);">💬</div><div><p class="srow-t">Messages</p><p class="srow-sub">Allow community DMs</p></div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+    </div>
+    <div class="settings-sec"><h3>Support</h3>
+      <div class="srow" onclick="toast('Help centre opened')"><div class="srow-l"><div class="srow-ic" style="background:#1a1a1a;">❓</div><div><p class="srow-t">Help &amp; Support</p></div></div><span class="chevron">›</span></div>
+      <div class="srow" onclick="toast('Privacy policy')"><div class="srow-l"><div class="srow-ic" style="background:#1a1a1a;">🔒</div><div><p class="srow-t">Privacy Policy</p></div></div><span class="chevron">›</span></div>
+      <div class="srow" onclick="toast('Signed out')"><div class="srow-l"><div class="srow-ic" style="background:#2e0000;">🚪</div><div><p class="srow-t" style="color:#f54a4a;">Sign out</p></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== PROFILE ========== -->
+<div class="screen" id="sc-profile">
+  <div class="sb"><span>9:41</span><span style="font-size:11px;">84%</span></div>
+  <div style="padding:8px 22px 0;flex-shrink:0;"><div class="back-btn" onclick="back()"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4L6 8L10 12" stroke="#C8F65A" stroke-width="1.5" stroke-linecap="round"/></svg>Back</div></div>
+  <div class="prof-head"><div class="prof-av">AJ</div><h2>Alex Johnson</h2><p>@alexj · Brisbane, QLD</p></div>
+  <div class="stat-row"><div class="stat"><div class="n">14</div><div class="l">Events</div></div><div class="stat"><div class="n">3</div><div class="l">Communities</div></div><div class="stat"><div class="n">⚽</div><div class="l">Top Sport</div></div></div>
+  <button class="btn-green" onclick="toast('Edit profile — coming soon!')">Edit Profile</button>
+  <div class="sb-body">
+    <div class="sblock"><h3>My sports</h3><div style="display:flex;gap:6px;flex-wrap:wrap;"><span class="badge bg-green">⚽ Football</span><span class="badge bg-blue">🏀 Basketball</span><span class="badge bg-dark">🏃 Running</span></div></div>
+    <div class="sblock" style="margin-top:14px;"><h3>Recent events</h3>
+      <div class="card card-row" style="margin-bottom:8px;"><div class="edate"><div class="day">27</div><div class="mon">Apr</div></div><div class="ci"><p>Sunday Park League</p><p>Victoria Park · Attended</p></div><span class="badge bg-green" style="margin-left:auto;">✓</span></div>
+      <div class="card card-row" style="margin-bottom:18px;"><div class="edate"><div class="day">20</div><div class="mon">Apr</div></div><div class="ci"><p>5-a-Side Blitz</p><p>Fortitude Valley · Attended</p></div><span class="badge bg-green" style="margin-left:auto;">✓</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast-el"></div>
+</div><!-- /phone -->
+<div style="color:#333;font-size:10px;letter-spacing:2px;font-family:'Syne',sans-serif;font-weight:700;">PLAYFIELD · TAP TO EXPLORE</div>
+</div>
+
+<script>
+// ---- NAV CONFIG ----
+const TABS = ['home','people','events','experts','facilities'];
+const NAV_ITEMS = [
+  {tab:'home',      label:'Home',    icon:'M6 18v-5h4v5m-7-7 5-5 5 5v10H4V11z'},
+  {tab:'people',    label:'People',  icon:'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z'},
+  {tab:'events',    label:'Events',  icon:'M5 5h12a1 1 0 011 1v12a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1zm0 4h12M9 3v4m6-4v4'},
+  {tab:'experts',   label:'Experts', icon:'M12 2a5 5 0 015 5 5 5 0 01-5 5 5 5 0 01-5-5 5 5 0 015-5zm0 12c5.33 0 8 2.67 8 4v1H4v-1c0-1.33 2.67-4 8-4z M9 9l1.5 1.5L13 8'},
+  {tab:'facilities',label:'Venues',  icon:'M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-5H9v5H4a1 1 0 01-1-1v-9.5z'},
+];
+
+let history = ['home'];
+let currentTab = 'home';
+let homeCatIdx = 0;
+let peopleTabActive = 'players'; // 'players' or 'communities'
+const catLabels = ['Nearby Events','Communities','Highlights'];
+
+// Build navbars
+function buildNavs() {
+  NAV_ITEMS.forEach(ni => {
+    const ids = ['home','people','events','experts','facilities'];
+    ids.forEach(id => {
+      const el = document.getElementById('bnav-' + id);
+      if (!el) return;
+      const div = document.createElement('div');
+      div.className = 'ni' + (ni.tab === id ? ' on' : '');
+      div.onclick = () => tab(ni.tab);
+      const activeColor = '#C8F65A';
+      const mutedColor = '#3a3a3a';
+      const col = ni.tab === id ? activeColor : mutedColor;
+      div.innerHTML = `<div class="ni-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${ni.icon}"/></svg></div><span class="ni-lbl" style="${ni.tab===id?'color:'+activeColor:''}">${ni.label}</span>`;
+      el.appendChild(div);
+    });
+  });
+}
+buildNavs();
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => { s.classList.remove('active'); s.style.transform = 'translateX(28px)'; });
+  const t = document.getElementById('sc-' + id);
+  if (t) { t.classList.add('active'); t.style.transform = ''; }
+}
+
+function tab(name) {
+  currentTab = name;
+  if (name === 'settings') {
+    history.push('settings');
+  } else {
+    history = [name];
+  }
+  showScreen(name);
+}
+
+function switchPeopleTab(which) {
+  peopleTabActive = which;
+  ['players','communities'].forEach(t => {
+    const el = document.getElementById('pt-' + t);
+    const pane = document.getElementById('pp-' + t);
+    if (el) el.className = 'fp' + (t === which ? ' on' : '');
+    if (pane) pane.style.display = t === which ? 'block' : 'none';
+  });
+}
+
+function go(screen, ...args) {
+  if (screen === 'event-detail') {
+    const [title, emoji, day, month, location, cost, dist] = args;
+    document.getElementById('ed-title').textContent = title;
+    document.getElementById('ed-emoji').textContent = emoji;
+    document.getElementById('ed-date').textContent = day + ' ' + month;
+    document.getElementById('ed-sub').textContent = location;
+    document.getElementById('ed-cost').textContent = cost;
+    document.getElementById('ed-dist').textContent = dist;
+    document.getElementById('ed-dist2').textContent = dist + ' from you';
+    document.getElementById('ed-loc-label').textContent = location.split(' · ')[0];
+    document.getElementById('ed-loc').textContent = location.split(' · ')[0] + ', Brisbane';
+    const btn = document.getElementById('ed-join-btn');
+    btn.textContent = 'Join Event';
+    btn.style.background = 'var(--green)';
+    btn.style.color = '#0d0d0d';
+  }
+  if (screen === 'community-detail') {
+    const [title, emoji, members, act, about] = args;
+    document.getElementById('cd-title').textContent = title;
+    document.getElementById('cd-emoji').textContent = emoji;
+    document.getElementById('cd-sub').textContent = members + ' members · ' + act;
+    document.getElementById('cd-members').textContent = members;
+    document.getElementById('cd-act').textContent = act;
+    document.getElementById('cd-about').textContent = about;
+    const btn = document.getElementById('cd-join-btn');
+    btn.textContent = 'Join Community';
+    btn.style.background = 'var(--green)';
+    btn.style.color = '#0d0d0d';
+  }
+  if (screen === 'expert-detail') {
+    const [name, initials, role, heroBg, heroCol, cred, rating, reviews] = args;
+    document.getElementById('exp-name').textContent = name;
+    document.getElementById('exp-role').textContent = role;
+    document.getElementById('exp-rating').textContent = rating + ' ★';
+    document.getElementById('exp-reviews').textContent = reviews;
+    document.getElementById('exp-about').textContent = 'Experienced professional with ' + cred + '. Specialises in performance coaching and player development. Available for individual and group sessions across Brisbane.';
+    const btn = document.getElementById('exp-book-btn');
+    btn.textContent = 'Book Session';
+    btn.style.background = 'var(--green)';
+    btn.style.color = '#0d0d0d';
+    document.querySelectorAll('#exp-slots .slot').forEach(s => s.classList.remove('on'));
+  }
+  if (screen === 'facility-detail') {
+    const [name, emoji, loc, about] = args;
+    document.getElementById('fac-name').textContent = name;
+    document.getElementById('fac-emoji').textContent = emoji;
+    document.getElementById('fac-loc').textContent = loc;
+    document.getElementById('fac-dist').textContent = loc.split(' · ')[1] || '—';
+    document.getElementById('fac-about').textContent = about;
+    const btn = document.getElementById('fac-book-btn');
+    btn.textContent = 'Book Facility';
+    btn.style.background = 'var(--green)';
+    btn.style.color = '#0d0d0d';
+    document.querySelectorAll('#fac-slots .slot').forEach(s => { if (!s.classList.contains('off')) s.classList.remove('on'); });
+  }
+  if (screen === 'player-profile') {
+    const [name, initials, bgCls, colCls, sports, avail, dist] = args;
+    document.getElementById('pp-name').textContent = name;
+    document.getElementById('pp-dist').textContent = dist;
+    document.getElementById('pp-d').textContent = dist;
+    document.getElementById('pp-lvl').textContent = avail.split(' · ')[0];
+    document.getElementById('pp-avail').textContent = avail;
+    const sp = sports.split(' · ');
+    const spEl = document.getElementById('pp-sports');
+    spEl.innerHTML = sp.map((s,i) => `<span class="badge ${i===0?'bg-green':'bg-dark'}">${s}</span>`).join('');
+    const btn = document.getElementById('pp-connect-btn');
+    btn.textContent = 'Connect';
+    btn.style.background = 'var(--green)';
+    btn.style.color = '#0d0d0d';
+  }
+  if (screen === 'profile') {
+    history.push('profile');
+    showScreen('profile');
+    return;
+  }
+  history.push(screen);
+  showScreen(screen);
+}
+
+function back() {
+  if (history.length > 1) {
+    history.pop();
+    showScreen(history[history.length - 1]);
+  }
+}
+
+function homeCat(i) {
+  homeCatIdx = i;
+  document.getElementById('home-cat').style.transform = `translateX(-${i * 375}px)`;
+  document.getElementById('home-cat-lbl').textContent = catLabels[i];
+  [0,1,2].forEach(j => { document.getElementById('hd'+j).className = 'dot' + (j===i?' on':''); });
+}
+
+// Swipe catalogue
+let sx = 0;
+const catEl = document.getElementById('home-cat');
+catEl.addEventListener('mousedown', e => sx = e.clientX);
+catEl.addEventListener('mouseup', e => { const d = e.clientX - sx; if (d < -40 && homeCatIdx < 2) homeCat(homeCatIdx+1); if (d > 40 && homeCatIdx > 0) homeCat(homeCatIdx-1); });
+catEl.addEventListener('touchstart', e => sx = e.touches[0].clientX, {passive:true});
+catEl.addEventListener('touchend', e => { const d = e.changedTouches[0].clientX - sx; if (d < -40 && homeCatIdx < 2) homeCat(homeCatIdx+1); if (d > 40 && homeCatIdx > 0) homeCat(homeCatIdx-1); }, {passive:true});
+
+function setSport(el) { document.querySelectorAll('#home-sports .sp').forEach(p => p.classList.remove('on')); el.classList.add('on'); }
+function setF(el) { el.closest('.frow').querySelectorAll('.fp').forEach(p => p.classList.remove('on')); el.classList.add('on'); }
+
+function toggleJoin(btn) {
+  if (btn.textContent === 'Join') { btn.textContent = 'Joined ✓'; btn.classList.add('joined'); toast('Joined successfully!'); }
+  else { btn.textContent = 'Join'; btn.classList.remove('joined'); }
+}
+function toggleConnect(btn) {
+  if (btn.textContent === 'Connect') { btn.textContent = 'Connected ✓'; btn.classList.add('done'); toast('Connection request sent!'); }
+  else { btn.textContent = 'Connect'; btn.classList.remove('done'); }
+}
+
+function rsvp(btn) {
+  if (btn.textContent === 'Join Event') { btn.textContent = '✓ You\'re going!'; btn.style.background = 'var(--green-dim)'; btn.style.color = 'var(--green)'; toast('RSVP confirmed!'); }
+  else { btn.textContent = 'Join Event'; btn.style.background = 'var(--green)'; btn.style.color = '#0d0d0d'; }
+}
+function joinCommunity(btn) {
+  if (btn.textContent === 'Join Community') { btn.textContent = '✓ Member'; btn.style.background = 'var(--green-dim)'; btn.style.color = 'var(--green)'; toast('Welcome to the community!'); }
+  else { btn.textContent = 'Join Community'; btn.style.background = 'var(--green)'; btn.style.color = '#0d0d0d'; }
+}
+function connectPlayer(btn) {
+  if (btn.textContent === 'Connect') { btn.textContent = '✓ Connected'; btn.style.background = 'var(--green-dim)'; btn.style.color = 'var(--green)'; toast('Connection request sent!'); }
+  else { btn.textContent = 'Connect'; btn.style.background = 'var(--green)'; btn.style.color = '#0d0d0d'; }
+}
+function pickSlot(el) { el.closest('div').querySelectorAll('.slot:not(.off)').forEach(s => s.classList.remove('on')); el.classList.add('on'); }
+function bookSession(btn) {
+  const sel = document.querySelector('#exp-slots .slot.on');
+  if (!sel) { toast('Please pick a time slot first'); return; }
+  btn.textContent = '✓ Booked — ' + sel.textContent; btn.style.background = 'var(--green-dim)'; btn.style.color = 'var(--green)'; toast('Session booked!');
+}
+function bookFacility(btn) {
+  const sel = document.querySelector('#fac-slots .slot.on');
+  if (!sel) { toast('Please select a time slot first'); return; }
+  btn.textContent = '✓ Booked — ' + sel.textContent; btn.style.background = 'var(--green-dim)'; btn.style.color = 'var(--green)'; toast('Facility booked!');
+}
+
+let tTimer;
+function toast(msg) {
+  const el = document.getElementById('toast-el');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(tTimer); tTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+</script>
+</body>
+</html>
